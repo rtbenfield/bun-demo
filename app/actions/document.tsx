@@ -1,3 +1,5 @@
+import os from 'node:os'
+
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
@@ -38,7 +40,30 @@ export function Document(handle: Handle<DocumentProps>) {
   }
 }
 
-/** Identifies the Bun build serving the page, so a deployed release can be matched to its runtime. */
+/**
+ * Reports the machine's CPUs and memory next to what the process may use.
+ * The machine values come from the kernel, so they show the VM allocation.
+ * The usable values apply cgroup quotas and CPU affinity, so a gap between the two
+ * shows a limit inside the VM. Both are fixed for the process lifetime, so they are read once.
+ */
+const COMPUTE_RESOURCES = describeComputeResources()
+
+function describeComputeResources(): string {
+  let totalMemory = os.totalmem()
+  let memoryLimit = process.constrainedMemory()
+  let usableMemory = memoryLimit > 0 ? Math.min(memoryLimit, totalMemory) : totalMemory
+
+  return (
+    `${os.cpus().length} vCPU (${os.availableParallelism()} usable) · ` +
+    `${formatGibibytes(totalMemory)} RAM (${formatGibibytes(usableMemory)} usable)`
+  )
+}
+
+function formatGibibytes(bytes: number): string {
+  return `${(bytes / 1024 ** 3).toFixed(1)} GiB`
+}
+
+/** Identifies the Bun build and compute allocation serving the page, so a deployed release can be matched to its runtime. */
 function RuntimeFooter() {
   return () => (
     <footer
@@ -50,7 +75,7 @@ function RuntimeFooter() {
         color: '#94989c',
       })}
     >
-      Bun {Bun.version} · revision {Bun.revision}
+      Bun {Bun.version} · revision {Bun.revision} · {COMPUTE_RESOURCES}
     </footer>
   )
 }
