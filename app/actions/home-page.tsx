@@ -32,7 +32,7 @@ const FEATURES: Feature[] = [
   {
     name: 'DNS Lookup',
     href: routes.dnsLookup.index.href({}),
-    description: 'Resolve a hostname into every DNS record type with Bun.dns.',
+    description: 'Resolve every DNS record type, or reverse an IP address, with Bun.dns.',
   },
   {
     name: 'Image Manipulation',

@@ -1,6 +1,6 @@
-import type { CaaRecord } from 'node:dns'
+import { isIP } from 'node:net'
 
-export const RECORD_TYPES =['a', 'aaaa', 'cname', 'mx', 'ns', 'txt', 'srv', 'soa', 'caa', 'ptr'] as const
+export const RECORD_TYPES = ['a', 'aaaa', 'cname', 'mx', 'ns', 'txt', 'srv', 'soa', 'caa', 'naptr', 'tlsa', 'ptr'] as const
 
 export type RecordType = (typeof RECORD_TYPES)[number]
 
@@ -16,6 +16,8 @@ export interface LookupResult {
 }
 
 type RecordFetcher = (hostname: string) => Promise<RecordEntry[]>
+
+type CaaRecord = Bun.dns.Records['CAA'][number]
 
 /** A CAA record carries its value under the property named by its tag. */
 const CAA_TAGS = ['issue', 'issuewild', 'iodef', 'contactemail', 'contactphone'] as const satisfies readonly (keyof CaaRecord)[]
@@ -34,11 +36,8 @@ function names(records: string[]): RecordEntry[] {
 }
 
 const FETCHERS: Record<RecordType, RecordFetcher> = {
-  a: async (hostname) => addresses(await dns.resolve(hostname)),
-  // Bun.dns.resolve has no IPv6 mode in 1.4.x (it ignores a family option),
-  // so AAAA records come from lookup with an explicit family filter.
-  aaaa: async (hostname) =>
-    addresses(await dns.lookup(hostname, { family: 6 })),
+  a: async (hostname) => addresses(await dns.resolve(hostname, 'A')),
+  aaaa: async (hostname) => addresses(await dns.resolve(hostname, 'AAAA')),
   cname: async (hostname) => names(await dns.resolveCname(hostname)),
   mx: async (hostname) =>
     (await dns.resolveMx(hostname))
@@ -65,6 +64,18 @@ const FETCHERS: Record<RecordType, RecordFetcher> = {
     ]
   },
   caa: async (hostname) => (await dns.resolveCaa(hostname)).map(describeCaa),
+  naptr: async (hostname) =>
+    (await dns.resolveNaptr(hostname))
+      .sort((a, b) => a.order - b.order || a.preference - b.preference)
+      .map((record) => ({
+        main: [record.service, record.regexp, record.replacement].filter(Boolean).join(' '),
+        detail: `order ${record.order} · preference ${record.preference} · flags ${record.flags || '-'}`,
+      })),
+  tlsa: async (hostname) =>
+    (await dns.resolveTlsa(hostname)).map((record) => ({
+      main: Buffer.from(record.data).toString('hex'),
+      detail: `usage ${record.certUsage} · selector ${record.selector} · match ${record.match}`,
+    })),
   ptr: async (hostname) => names(await dns.resolvePtr(hostname)),
 }
 
@@ -84,13 +95,28 @@ export async function lookupRecord(type: RecordType, hostname: string): Promise<
   }
 }
 
-export async function lookupAll(hostname: string): Promise<LookupResult[]> {
-  return Promise.all(RECORD_TYPES.map((type) => lookupRecord(type, hostname)))
+/**
+ * Resolves every record type for a host name.
+ * An IP address has no forward records, so it gets a reverse (PTR) lookup only.
+ */
+export async function lookupAll(name: string): Promise<LookupResult[]> {
+  if (isIP(name)) return [await reverseLookup(name)]
+  return Promise.all(RECORD_TYPES.map((type) => lookupRecord(type, name)))
 }
 
-export function cacheStats(): RecordEntry[] {
+async function reverseLookup(ip: string): Promise<LookupResult> {
+  try {
+    return { type: 'ptr', records: names(await dns.reverse(ip)) }
+  } catch (error) {
+    return { type: 'ptr', error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+/** Describes the name servers that answer the lookups and the lookup cache. */
+export function resolverStats(): RecordEntry[] {
   let stats = Bun.dns.getCacheStats()
   return [
+    ...Bun.dns.getServers().map((server) => ({ main: 'Name server', detail: server })),
     { main: 'Entries', detail: String(stats.size) },
     { main: 'Completed lookups served from cache', detail: String(stats.cacheHitsCompleted) },
     { main: 'In-flight lookups served from cache', detail: String(stats.cacheHitsInflight) },

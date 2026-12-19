@@ -1,7 +1,7 @@
 import { createController } from 'remix/router'
 
 import { routes } from '../../routes.ts'
-import { cacheStats, lookupAll } from './lookup.ts'
+import { lookupAll, resolverStats } from './lookup.ts'
 import { DnsLookupPage } from './page.tsx'
 
 export default createController(routes.dnsLookup, {
@@ -25,7 +25,7 @@ export default createController(routes.dnsLookup, {
 
       let name = hostname.trim()
       return context.render(
-        <DnsLookupPage hostname={name} results={await lookupAll(name)} cacheStats={cacheStats()} />,
+        <DnsLookupPage hostname={name} results={await lookupAll(name)} resolverStats={resolverStats()} />,
       )
     },
   },

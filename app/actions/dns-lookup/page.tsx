@@ -7,29 +7,29 @@ import type { LookupResult, RecordEntry } from './lookup.ts'
 export interface DnsLookupPageProps {
   hostname: string
   results?: LookupResult[]
-  cacheStats?: RecordEntry[]
+  resolverStats?: RecordEntry[]
 }
 
 export function DnsLookupPage(handle: Handle<DnsLookupPageProps>) {
   return () => {
-    let { hostname, results, cacheStats } = handle.props
+    let { hostname, results, resolverStats } = handle.props
 
     return (
       <Document title="DNS Lookup">
         <main mix={pageStyle}>
           <h1 mix={headingStyle}>DNS Lookup</h1>
           <p mix={introStyle}>
-            Resolve a hostname into every DNS record type with <code>Bun.dns</code>, the built-in
-            DNS resolver on the <code>dns</code> module.
+            Resolve a hostname into every DNS record type, or an IP address into its host names,
+            with <code>Bun.dns.resolve</code> and <code>Bun.dns.reverse</code>.
           </p>
           <form method="post" action="/dns-lookup" mix={formStyle}>
             <label mix={labelStyle}>
-              Hostname
+              Hostname or IP address
               <input
                 type="text"
                 name="hostname"
                 value={hostname}
-                placeholder="bun.sh"
+                placeholder="bun.sh or 1.1.1.1"
                 spellcheck={false}
                 autocomplete="off"
                 mix={controlStyle}
@@ -40,7 +40,7 @@ export function DnsLookupPage(handle: Handle<DnsLookupPageProps>) {
             </button>
           </form>
           {results ? <Results results={results} /> : null}
-          {cacheStats ? <CacheStats stats={cacheStats} /> : null}
+          {resolverStats ? <ResolverStats stats={resolverStats} /> : null}
         </main>
       </Document>
     )
@@ -87,10 +87,10 @@ function RecordList(handle: Handle<{ records: RecordEntry[] }>) {
   )
 }
 
-function CacheStats(handle: Handle<{ stats: RecordEntry[] }>) {
+function ResolverStats(handle: Handle<{ stats: RecordEntry[] }>) {
   return () => (
     <article mix={resultCardStyle}>
-      <h2 mix={resultHeaderStyle}>Resolver cache</h2>
+      <h2 mix={resultHeaderStyle}>Resolver</h2>
       <RecordList records={handle.props.stats} />
     </article>
   )

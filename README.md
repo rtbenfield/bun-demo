@@ -13,7 +13,7 @@ Each demo lives on its own route:
 - **Color Converter** — convert between color formats with [`Bun.color`](https://bun.com/docs/runtime/color).
 - **File Archiver** — pack uploads into a zip (deflate or zstd), tar, or tar.gz archive, and list the contents of an uploaded archive, including password-protected zips, with [`Bun.Archive`](https://bun.com/docs/runtime/archive).
 - **Text Diff** — compare texts by line, word, or character, and create and apply unified patches with [`Bun.diff`](https://bun.com/docs/runtime/diff).
-- **DNS Lookup** — resolve DNS records with [`dns`](https://bun.com/docs/runtime/networking/dns).
+- **DNS Lookup** — resolve every record type, including TLSA and NAPTR, or reverse an IP address into its host names, with [`Bun.dns`](https://bun.com/docs/runtime/networking/dns).
 - **WebSocket Backpressure** — control the server's message rate with a slider, demonstrating [backpressure support](https://bun.com/docs/runtime/http/websockets#backpressure-1).
 - **Format Converter** — convert between TOML, JSON, XML, and YAML using `Bun.TOML`, `Bun.JSON5`, `Bun.XML`, and `Bun.YAML`.
 

@@ -39,7 +39,62 @@ describe('dns lookup route', () => {
       expect(html).toContain(type)
     }
     expect(html).toContain('error')
-    expect(html).toContain('Resolver cache')
+    expect(html).toContain('Resolver</h2>')
+    expect(html).toContain('Name server')
+  })
+
+  it('resolves AAAA records with their TTL', async () => {
+    let body = new FormData()
+    body.set('hostname', 'one.one.one.one')
+
+    let response = await router.fetch('http://localhost' + routes.dnsLookup.action.href(), {
+      method: 'POST',
+      body,
+    })
+
+    let html = await response.text()
+    expect(html).toContain('2606:4700:4700::1111')
+  })
+
+  it('renders TLSA records as usage, selector, match, and hex data', async () => {
+    let body = new FormData()
+    body.set('hostname', '_25._tcp.mail.ietf.org')
+
+    let response = await router.fetch('http://localhost' + routes.dnsLookup.action.href(), {
+      method: 'POST',
+      body,
+    })
+
+    let html = await response.text()
+    expect(html).toContain('TLSA')
+    expect(html).toMatch(/usage \d · selector \d · match \d/)
+  })
+
+  it('renders NAPTR records with their service and replacement', async () => {
+    let body = new FormData()
+    body.set('hostname', 'sip2sip.info')
+
+    let response = await router.fetch('http://localhost' + routes.dnsLookup.action.href(), {
+      method: 'POST',
+      body,
+    })
+
+    expect(await response.text()).toContain('SIPS+D2T _sips._tcp.sip2sip.info')
+  })
+
+  it('does a reverse lookup for an IP address', async () => {
+    let body = new FormData()
+    body.set('hostname', '1.1.1.1')
+
+    let response = await router.fetch('http://localhost' + routes.dnsLookup.action.href(), {
+      method: 'POST',
+      body,
+    })
+
+    let html = await response.text()
+    expect(html).toContain('PTR')
+    expect(html).toContain('one.one.one.one')
+    expect(html).not.toContain('>MX<')
   })
 
   it('renders formatted rows for resolved records', async () => {
