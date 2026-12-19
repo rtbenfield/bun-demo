@@ -1,4 +1,4 @@
-import { form, get, route } from 'remix/routes'
+import { form, get, post, route } from 'remix/routes'
 
 export const routes = route({
   assets: get('/assets/*path'),
@@ -8,5 +8,9 @@ export const routes = route({
   formatConverter: form('format-converter'),
   dnsLookup: form('dns-lookup'),
   imageManipulation: form('image-manipulation'),
-  fileArchiver: form('file-archiver'),
+  fileArchiver: route('file-archiver', {
+    index: get('/'),
+    action: post('/'),
+    extract: post('/extract'),
+  }),
 })

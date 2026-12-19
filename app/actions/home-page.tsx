@@ -42,7 +42,7 @@ const FEATURES: Feature[] = [
   {
     name: 'File Archiver',
     href: routes.fileArchiver.index.href({}),
-    description: 'Pack and extract archives with Bun.Zip and Bun.Tar.',
+    description: 'Pack and extract zip, tar, and tar.gz archives with Bun.Archive.',
   },
 ]
 

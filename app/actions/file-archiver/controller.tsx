@@ -1,7 +1,7 @@
 import { createController } from 'remix/router'
 
 import { routes } from '../../routes.ts'
-import { collectFiles, createArchive } from './archive.ts'
+import { collectFiles, createArchive, listArchive, parsePackFormat } from './archive.ts'
 import { FileArchiverPage } from './page.tsx'
 
 export default createController(routes.fileArchiver, {
@@ -11,31 +11,39 @@ export default createController(routes.fileArchiver, {
     },
     async action(context) {
       let form = await context.request.formData()
+      let format = parsePackFormat(form.get('format'))
       let collected = collectFiles(form)
 
       if (collected.error) {
-        return context.render(<FileArchiverPage error={collected.error} />, { status: 400 })
+        return context.render(<FileArchiverPage format={format} packError={collected.error} />, { status: 400 })
       }
 
-      let gzip = form.get('gzip') === 'on'
-
       try {
-        let archive = await createArchive(collected.files, gzip)
-        let bytes = new Uint8Array(await archive.blob.arrayBuffer())
-        return new Response(bytes, {
+        let archive = await createArchive(collected.files, format)
+        return new Response(archive.blob, {
           status: 200,
           headers: {
-            'Content-Type': gzip ? 'application/gzip' : 'application/x-tar',
+            'Content-Type': archive.contentType,
             'Content-Disposition': `attachment; filename="${archive.filename}"`,
-            'Content-Length': String(bytes.byteLength),
           },
         })
       } catch (error) {
         let message = error instanceof Error ? error.message : String(error)
-        return context.render(<FileArchiverPage error={`Could not create the archive: ${message}`} />, {
-          status: 400,
-        })
+        return context.render(
+          <FileArchiverPage format={format} packError={`Could not create the archive: ${message}`} />,
+          { status: 400 },
+        )
       }
+    },
+    async extract(context) {
+      let form = await context.request.formData()
+      let password = form.get('password')
+      let result = await listArchive(form.get('archive'), typeof password === 'string' ? password : '')
+
+      if ('error' in result) {
+        return context.render(<FileArchiverPage extractError={result.error} />, { status: 400 })
+      }
+      return context.render(<FileArchiverPage listing={result.listing} />)
     },
   },
 })

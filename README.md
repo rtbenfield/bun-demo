@@ -11,7 +11,7 @@ Each demo lives on its own route:
 - **Image Manipulation** — resize, rotate, modulate, and convert images with [`Bun.image`](https://bun.com/docs/runtime/image).
 - **Markdown Converter** — convert Markdown to HTML and JSX with [`Bun.markdown`](https://bun.com/docs/runtime/markdown).
 - **Color Converter** — convert between color formats with [`Bun.color`](https://bun.com/docs/runtime/color).
-- **File Archiver** — upload files and produce an archive with [`Bun.Archive`](https://bun.com/docs/runtime/archive).
+- **File Archiver** — pack uploads into a zip (deflate or zstd), tar, or tar.gz archive, and list the contents of an uploaded archive, including password-protected zips, with [`Bun.Archive`](https://bun.com/docs/runtime/archive).
 - **DNS Lookup** — resolve DNS records with [`dns`](https://bun.com/docs/runtime/networking/dns).
 - **WebSocket Backpressure** — control the server's message rate with a slider, demonstrating [backpressure support](https://bun.com/docs/runtime/http/websockets#backpressure-1).
 - **Format Converter** — convert between TOML, JSON, XML, and YAML using `Bun.TOML`, `Bun.JSON5`, `Bun.XML`, and `Bun.YAML`.
