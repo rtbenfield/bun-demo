@@ -63,7 +63,12 @@ function formatGibibytes(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(1)} GiB`
 }
 
-/** Identifies the Bun build and compute allocation serving the page, so a deployed release can be matched to its runtime. */
+/**
+ * Identifies the Bun build, host, and compute allocation serving the page,
+ * so a deployed release can be matched to its runtime and instance.
+ * The host name is read on every render rather than once, because an instance
+ * restored from a shared snapshot would otherwise report the snapshot's host.
+ */
 function RuntimeFooter() {
   return () => (
     <footer
@@ -75,7 +80,7 @@ function RuntimeFooter() {
         color: '#94989c',
       })}
     >
-      Bun {Bun.version} · revision {Bun.revision} · {COMPUTE_RESOURCES}
+      Bun {Bun.version} · revision {Bun.revision} · host {os.hostname()} · {COMPUTE_RESOURCES}
     </footer>
   )
 }

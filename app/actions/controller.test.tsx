@@ -17,6 +17,13 @@ describe('home route', () => {
     expect(html).toContain(Bun.revision)
   })
 
+  it('renders the host name in the footer', async () => {
+    let response = await router.fetch('http://localhost' + routes.home.href())
+    let html = await response.text()
+
+    expect(html).toContain(`host ${os.hostname()}`)
+  })
+
   it('renders the machine and usable CPU counts in the footer', async () => {
     let response = await router.fetch('http://localhost' + routes.home.href())
     let html = await response.text()
