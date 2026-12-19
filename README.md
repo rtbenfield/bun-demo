@@ -8,7 +8,7 @@ The app deliberately installs no additional packages. Every feature is implement
 
 Each demo lives on its own route:
 
-- **Image Manipulation** — resize, rotate, modulate, and convert images with [`Bun.image`](https://bun.com/docs/runtime/image).
+- **Image Manipulation** — resize, rotate, modulate, and convert images, and fit a JPEG under a size limit, with [`Bun.image`](https://bun.com/docs/runtime/image).
 - **Markdown Converter** — convert Markdown to HTML and JSX with [`Bun.markdown`](https://bun.com/docs/runtime/markdown).
 - **Color Converter** — convert between color formats with [`Bun.color`](https://bun.com/docs/runtime/color).
 - **File Archiver** — pack uploads into a zip (deflate or zstd), tar, or tar.gz archive, and list the contents of an uploaded archive, including password-protected zips, with [`Bun.Archive`](https://bun.com/docs/runtime/archive).

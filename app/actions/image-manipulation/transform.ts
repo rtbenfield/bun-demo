@@ -18,6 +18,8 @@ export interface TransformOptions {
   saturation: number
   format: OutputFormat
   quality: number
+  /** JPEG only: lower the quality until the output fits this many kilobytes. */
+  maxKilobytes?: number
 }
 
 export const DEFAULT_OPTIONS: TransformOptions = {
@@ -46,6 +48,8 @@ export interface TransformResult {
   height: number
   format: OutputFormat
   bytes: number
+  /** The JPEG size limit, when one was set. `Bun.Image` may exceed it. */
+  maxBytes?: number
 }
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -114,6 +118,7 @@ export function parseOptions(form: FormData): ParseResult<TransformOptions> {
         saturation: numberField(form, 'saturation', 0, 3) ?? DEFAULT_OPTIONS.saturation,
         format,
         quality: numberField(form, 'quality', 1, 100) ?? DEFAULT_OPTIONS.quality,
+        maxKilobytes: numberField(form, 'maxKilobytes', 1, 10240),
       },
     }
   } catch (error) {
@@ -143,12 +148,16 @@ export async function transformImage(
     image = image.modulate({ brightness: options.brightness, saturation: options.saturation })
   }
 
+  let maxBytes =
+    options.format === 'jpeg' && options.maxKilobytes !== undefined ? options.maxKilobytes * 1024 : undefined
+
   switch (options.format) {
     case 'png':
       image = image.png()
       break
     case 'jpeg':
-      image = image.jpeg({ quality: options.quality })
+      // With maxBytes, quality is the highest to try. Bun lowers it until the output fits.
+      image = image.jpeg({ quality: options.quality, maxBytes })
       break
     case 'webp':
       image = image.webp({ quality: options.quality })
@@ -173,5 +182,6 @@ export async function transformImage(
     height: image.height,
     format: options.format,
     bytes: encoded.length,
+    maxBytes,
   }
 }

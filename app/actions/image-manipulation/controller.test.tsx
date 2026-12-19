@@ -11,6 +11,19 @@ function fixtureFile(): File {
   return new File([Bun.file(FIXTURE_PATH)], 'gradient.png', { type: 'image/png' })
 }
 
+/** Upscales the fixture so a full-quality JPEG is far larger than the limit. */
+function jpegForm(maxKilobytes: string): FormData {
+  let body = new FormData()
+  body.set('image', fixtureFile())
+  body.set('width', '1024')
+  body.set('height', '768')
+  body.set('fit', 'fill')
+  body.set('format', 'jpeg')
+  body.set('quality', '100')
+  body.set('maxKilobytes', maxKilobytes)
+  return body
+}
+
 describe('image manipulation route', () => {
   it('renders the empty manipulation page', async () => {
     let response = await router.fetch('http://localhost' + routes.imageManipulation.index.href())
@@ -42,6 +55,32 @@ describe('image manipulation route', () => {
     expect(html).toContain('data:image/webp;base64,')
     expect(html).toContain('PNG')
     expect(html).toContain('WebP')
+  })
+
+  it('fits a JPEG under the size limit by lowering its quality', async () => {
+    let body = jpegForm('20')
+
+    let response = await router.fetch('http://localhost' + routes.imageManipulation.action.href(), {
+      method: 'POST',
+      body,
+    })
+
+    expect(response.status).toBe(200)
+    let html = await response.text()
+    let kilobytes = Number(html.match(/1024×768 · ([\d.]+) KB/)?.[1])
+    expect(kilobytes).toBeLessThanOrEqual(20)
+    expect(html).toContain('limit 20 KB')
+    expect(html).not.toContain('No quality setting fits the limit')
+  })
+
+  it('says when no JPEG quality fits the size limit', async () => {
+    let response = await router.fetch('http://localhost' + routes.imageManipulation.action.href(), {
+      method: 'POST',
+      body: jpegForm('1'),
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('No quality setting fits the limit')
   })
 
   it('accepts a negative rotation', async () => {

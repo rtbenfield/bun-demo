@@ -148,6 +148,18 @@ export function ImageManipulationPage(handle: Handle<ImageManipulationPageProps>
                     mix={controlStyle}
                   />
                 </label>
+                <label mix={labelStyle}>
+                  Max size (KB, JPEG)
+                  <input
+                    type="number"
+                    name="maxKilobytes"
+                    min={1}
+                    max={10240}
+                    value={values.maxKilobytes ?? ''}
+                    placeholder="no limit"
+                    mix={controlStyle}
+                  />
+                </label>
               </div>
             </fieldset>
             <button type="submit" mix={buttonStyle}>
@@ -180,7 +192,11 @@ function Result(handle: Handle<{ result: TransformResult }>) {
         <p mix={metaStyle}>
           {result.format.toUpperCase()} &middot; {result.width}&times;{result.height} &middot;{' '}
           {(result.bytes / 1024).toFixed(1)} KB
+          {result.maxBytes !== undefined ? ` · limit ${(result.maxBytes / 1024).toFixed(0)} KB` : null}
         </p>
+        {result.maxBytes !== undefined && result.bytes > result.maxBytes ? (
+          <p mix={metaStyle}>No quality setting fits the limit. This is the smallest result.</p>
+        ) : null}
         <img src={result.dataUrl} alt="Transformed result" mix={imageStyle} />
         <a href={result.dataUrl} download={`transformed.${result.format}`} mix={downloadStyle}>
           Download result
