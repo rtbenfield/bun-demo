@@ -1,4 +1,6 @@
-export const RECORD_TYPES = ['a', 'aaaa', 'cname', 'mx', 'ns', 'txt', 'srv', 'soa', 'caa', 'ptr'] as const
+import type { CaaRecord } from 'node:dns'
+
+export const RECORD_TYPES =['a', 'aaaa', 'cname', 'mx', 'ns', 'txt', 'srv', 'soa', 'caa', 'ptr'] as const
 
 export type RecordType = (typeof RECORD_TYPES)[number]
 
@@ -15,39 +17,10 @@ export interface LookupResult {
 
 type RecordFetcher = (hostname: string) => Promise<RecordEntry[]>
 
-// Bun.dns.resolve* and its record-specific methods exist at runtime but are
-// not yet declared in bun-types, so type them locally.
-interface RecordResolver {
-  resolve: (hostname: string) => Promise<{ address: string; ttl?: number }[]>
-  // bun-types 1.4.x omits the `all` option on lookup even though the runtime
-  // supports it, so type the multi-result call here.
-  lookup: (hostname: string, options: { family: 6; all: true }) => Promise<{ address: string; ttl?: number }[]>
-  resolveCname: (hostname: string) => Promise<string[]>
-  resolveMx: (hostname: string) => Promise<{ priority: number; exchange: string }[]>
-  resolveNs: (hostname: string) => Promise<string[]>
-  resolveTxt: (hostname: string) => Promise<string[][]>
-  resolveSrv: (
-    hostname: string,
-  ) => Promise<{ priority: number; weight: number; port: number; name: string }[]>
-  resolveSoa: (hostname: string) => Promise<{
-    serial: number
-    refresh: number
-    retry: number
-    expire: number
-    minttl: number
-    nsname: string
-    hostmaster: string
-  }>
-  resolveCaa: (hostname: string) => Promise<CaaRecord[]>
-  resolvePtr: (hostname: string) => Promise<string[]>
-}
-
-const CAA_TAGS = ['issue', 'issuewild', 'iodef', 'contactemail', 'contactphone'] as const
-
 /** A CAA record carries its value under the property named by its tag. */
-type CaaRecord = { critical: number } & { [Tag in (typeof CAA_TAGS)[number]]?: string }
+const CAA_TAGS = ['issue', 'issuewild', 'iodef', 'contactemail', 'contactphone'] as const satisfies readonly (keyof CaaRecord)[]
 
-let dns = Bun.dns as typeof Bun.dns & RecordResolver
+let dns = Bun.dns
 
 function addresses(records: { address: string; ttl?: number }[]): RecordEntry[] {
   return records.map((record) => ({
@@ -65,7 +38,7 @@ const FETCHERS: Record<RecordType, RecordFetcher> = {
   // Bun.dns.resolve has no IPv6 mode in 1.4.x (it ignores a family option),
   // so AAAA records come from lookup with an explicit family filter.
   aaaa: async (hostname) =>
-    addresses(await dns.lookup(hostname, { family: 6, all: true })),
+    addresses(await dns.lookup(hostname, { family: 6 })),
   cname: async (hostname) => names(await dns.resolveCname(hostname)),
   mx: async (hostname) =>
     (await dns.resolveMx(hostname))
