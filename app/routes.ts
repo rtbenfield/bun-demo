@@ -13,4 +13,9 @@ export const routes = route({
     action: post('/'),
     extract: post('/extract'),
   }),
+  textDiff: route('text-diff', {
+    index: get('/'),
+    action: post('/'),
+    apply: post('/apply'),
+  }),
 })

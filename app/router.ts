@@ -11,6 +11,7 @@ import markdownConverterController from './actions/markdown-converter/controller
 import colorConverterController from './actions/color-converter/controller.tsx'
 import imageManipulationController from './actions/image-manipulation/controller.tsx'
 import fileArchiverController from './actions/file-archiver/controller.tsx'
+import textDiffController from './actions/text-diff/controller.tsx'
 import { assets, rootDir } from './assets.ts'
 import { requestLogger } from './request-logger.ts'
 import { routes } from './routes.ts'
@@ -40,3 +41,4 @@ router.map(routes.markdownConverter, markdownConverterController)
 router.map(routes.colorConverter, colorConverterController)
 router.map(routes.imageManipulation, imageManipulationController)
 router.map(routes.fileArchiver, fileArchiverController)
+router.map(routes.textDiff, textDiffController)

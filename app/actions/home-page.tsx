@@ -44,6 +44,11 @@ const FEATURES: Feature[] = [
     href: routes.fileArchiver.index.href({}),
     description: 'Pack and extract zip, tar, and tar.gz archives with Bun.Archive.',
   },
+  {
+    name: 'Text Diff',
+    href: routes.textDiff.index.href({}),
+    description: 'Compare texts and create and apply unified patches with Bun.diff.',
+  },
 ]
 
 export function HomePage() {
