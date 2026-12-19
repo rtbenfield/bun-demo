@@ -28,7 +28,7 @@ interface RecordResolver {
   resolveTxt: (hostname: string) => Promise<string[][]>
   resolveSrv: (
     hostname: string,
-  ) => Promise<{ priority: number; weight: number; port: number; target: string }[]>
+  ) => Promise<{ priority: number; weight: number; port: number; name: string }[]>
   resolveSoa: (hostname: string) => Promise<{
     serial: number
     refresh: number
@@ -38,9 +38,14 @@ interface RecordResolver {
     nsname: string
     hostmaster: string
   }>
-  resolveCaa: (hostname: string) => Promise<{ critical?: number; value?: string }[]>
+  resolveCaa: (hostname: string) => Promise<CaaRecord[]>
   resolvePtr: (hostname: string) => Promise<string[]>
 }
+
+const CAA_TAGS = ['issue', 'issuewild', 'iodef', 'contactemail', 'contactphone'] as const
+
+/** A CAA record carries its value under the property named by its tag. */
+type CaaRecord = { critical: number } & { [Tag in (typeof CAA_TAGS)[number]]?: string }
 
 let dns = Bun.dns as typeof Bun.dns & RecordResolver
 
@@ -74,7 +79,7 @@ const FETCHERS: Record<RecordType, RecordFetcher> = {
     (await dns.resolveTxt(hostname)).map((chunks) => ({ main: chunks.join('') })),
   srv: async (hostname) =>
     (await dns.resolveSrv(hostname)).map((record) => ({
-      main: `${record.target}:${record.port}`,
+      main: `${record.name}:${record.port}`,
       detail: `priority ${record.priority} · weight ${record.weight}`,
     })),
   soa: async (hostname) => {
@@ -86,12 +91,16 @@ const FETCHERS: Record<RecordType, RecordFetcher> = {
       },
     ]
   },
-  caa: async (hostname) =>
-    (await dns.resolveCaa(hostname)).map((record) => ({
-      main: record.value ?? JSON.stringify(record),
-      detail: record.critical == null ? undefined : `critical ${record.critical}`,
-    })),
+  caa: async (hostname) => (await dns.resolveCaa(hostname)).map(describeCaa),
   ptr: async (hostname) => names(await dns.resolvePtr(hostname)),
+}
+
+function describeCaa(record: CaaRecord): RecordEntry {
+  let tag = CAA_TAGS.find((candidate) => record[candidate] != null)
+  return {
+    main: tag ? `${tag} ${record[tag]}` : JSON.stringify(record),
+    detail: `critical ${record.critical}`,
+  }
 }
 
 export async function lookupRecord(type: RecordType, hostname: string): Promise<LookupResult> {

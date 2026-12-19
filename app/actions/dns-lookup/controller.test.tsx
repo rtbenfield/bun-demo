@@ -58,4 +58,28 @@ describe('dns lookup route', () => {
     expect(html).toContain('aspmx.l.google.com')
     expect(html).toContain('hans.ns.cloudflare.com')
   })
+
+  it('renders the SRV target host and port', async () => {
+    let body = new FormData()
+    body.set('hostname', '_imaps._tcp.gmail.com')
+
+    let response = await router.fetch('http://localhost' + routes.dnsLookup.action.href(), {
+      method: 'POST',
+      body,
+    })
+
+    expect(await response.text()).toContain('imap.gmail.com:993')
+  })
+
+  it('renders each CAA record as its tag and value', async () => {
+    let body = new FormData()
+    body.set('hostname', 'google.com')
+
+    let response = await router.fetch('http://localhost' + routes.dnsLookup.action.href(), {
+      method: 'POST',
+      body,
+    })
+
+    expect(await response.text()).toContain('issue pki.goog')
+  })
 })
